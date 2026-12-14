@@ -40,12 +40,13 @@ Local runs with the `io.quarkus` Gradle plugin and `quarkus-bom` both set to the
 | 3.31.1 | pass | none |
 | 4.0.2 | pass | none |
 
-There is no `quarkus-bom` 3.31.0 on Maven Central, so 3.31.1 is the first 3.31.x platform release.  The fix commits are in the `VertxMDC` sources at the 3.30.8, 3.31.1 and 4.0.2 tags.
+There is no `quarkus-bom` 3.31.0 on Maven Central, so 3.31.1 is the first 3.31.x platform release.  Both fixes are cherry-picked onto the 3.30.8 and 3.31.1 tags.  On 4.x the carry-over code they added to `VertxMDC#reinitializeVertxMdc` is gone: the Vert.x 5 migration in [quarkusio/quarkus#53832](https://github.com/quarkusio/quarkus/pull/53832) replaced it with removing only the tracing keys from the context's MDC map in place (see `VertxMDC.java` at the [4.0.2 tag](https://github.com/quarkusio/quarkus/blob/4.0.2/extensions/vertx/runtime/src/main/java/io/quarkus/vertx/core/runtime/VertxMDC.java)).  On 4.x the tests therefore guard that newer implementation, not the original fix code.
 
 ## Reading CI
 
 * green: request and response filter MDC entries survive `@WithSpan` methods on the Quarkus version in `build.gradle.kts`
-* red in a `MdcCaptureTest` `fromRequestFilter` test: likely a regression of quarkusio/quarkus#51808 or quarkusio/quarkus#52138; the assertion message prints the MDC seen on the access log record, and comparing it with the 3.30.5 and 3.30.7 rows above shows which one
+* red only in `unauthedEndpoint_shouldHaveExpectedMdcFields_fromRequestFilter` (the control, no `@WithSpan` method runs): the request filter MDC is lost even though no `@WithSpan` method ran, which is a different problem from quarkusio/quarkus#51808
+* red in a `MdcCaptureTest` `fromRequestFilter` test on a `@WithSpan` path (`authedEndpoint_...` or `unauthedEndpointCallingService_...`): likely a regression of quarkusio/quarkus#51808 or quarkusio/quarkus#52138; the assertion message prints the MDC seen on the access log record, and comparing it with the 3.30.5 and 3.30.7 rows above shows which one
 * red in a `MdcCaptureTest` `fromResponseFilter` test: an MDC regression on the response path, which neither upstream issue covers
 * red anywhere else (compilation, dependency resolution, `GreetingResourceTest`): probably a build or upgrade problem rather than this bug
 
